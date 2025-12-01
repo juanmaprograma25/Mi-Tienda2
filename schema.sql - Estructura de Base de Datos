@@ -1,0 +1,64 @@
+-- Schema para tienda web simple con PostgreSQL
+-- Ejecutar como: psql -U postgres -d mi_tienda_db -f schema.sql
+
+-- Eliminar tablas si existen (para desarrollo)
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+
+-- Tabla de usuarios
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now()
+);
+
+-- Índice para búsqueda rápida por email
+CREATE INDEX idx_users_email ON users(email);
+
+-- Tabla de productos
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price NUMERIC(10,2) NOT NULL DEFAULT 0.00 CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    category VARCHAR(100),
+    image_path VARCHAR(512),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Índices para mejorar rendimiento
+CREATE INDEX idx_products_user_id ON products(user_id);
+CREATE INDEX idx_products_category ON products(category);
+CREATE INDEX idx_products_created_at ON products(created_at DESC);
+
+-- Usuarios de ejemplo
+-- Contraseña para todos: "password123"
+-- Hash generado con: password_hash('password123', PASSWORD_DEFAULT)
+INSERT INTO users (name, email, password_hash) VALUES
+('Juan Pérez', 'juan@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'),
+('María García', 'maria@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'),
+('Carlos López', 'carlos@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
+
+-- Productos de ejemplo
+INSERT INTO products (user_id, name, description, price, stock, category, image_path) VALUES
+(1, 'Laptop HP Pavilion', 'Laptop potente con procesador Intel i7, 16GB RAM, 512GB SSD. Ideal para trabajo y entretenimiento.', 899.99, 15, 'Electrónica', NULL),
+(1, 'Mouse Inalámbrico Logitech', 'Mouse ergonómico con conexión Bluetooth, batería de larga duración.', 29.99, 50, 'Accesorios', NULL),
+(2, 'Teclado Mecánico RGB', 'Teclado mecánico para gaming con iluminación RGB personalizable y switches Cherry MX.', 149.99, 25, 'Accesorios', NULL),
+(2, 'Monitor 27" 4K', 'Monitor profesional 4K UHD, 27 pulgadas, panel IPS, ideal para diseño gráfico.', 449.99, 10, 'Electrónica', NULL),
+(3, 'Auriculares Bluetooth', 'Auriculares inalámbricos con cancelación de ruido activa, 30h de batería.', 199.99, 30, 'Audio', NULL),
+(3, 'Webcam Full HD', 'Webcam 1080p con micrófono integrado, perfecta para videoconferencias.', 79.99, 40, 'Accesorios', NULL);
+
+-- Verificar datos insertados
+SELECT 'Usuarios creados:' AS info;
+SELECT id, name, email FROM users;
+
+SELECT 'Productos creados:' AS info;
+SELECT id, name, price, stock, category FROM products;
+
+-- NOTA: Para generar nuevos hashes de contraseña, ejecutar en PHP:
+-- php -r "echo password_hash('tu_contraseña', PASSWORD_DEFAULT) . PHP_EOL;"
